@@ -36,7 +36,7 @@ try {
     "return (function(){" + src + "; return { PROGRAMS, setProgram, start, renderEffort, goRecovery, state, EX: () => EX," +
     " rampSets, sessionText, resume, warmupDone, stretchDone, skipSet, leaveSession, getActive, getHistory," +
     " renderWarmup, renderStretch, stretchStart, stretchTransition, prepHtml, STRETCHES, MOVES," +
-    " suggestLoad, loadLevels, saveLevel, renderHome, goEffort, hasPrep, renderPrep, exAny: exById };})()"
+    " suggestLoad, cleanHistory, markActivity, activeMs, goEnd, loadLevels, saveLevel, renderHome, goEffort, hasPrep, renderPrep, exAny: exById };})()"
   )(doc, ls, {}, {});
 } catch (e) { fail("exécution du script : " + e.message); process.exit(1); }
 
@@ -110,7 +110,8 @@ test("7 · déroulé de la séance A", () => {
   api.warmupDone("done");
   steps.push(api.state.phase, api.state.exIndex, api.state.setIndex, api.state.session.warmup);
   api.goEffort(); steps.push(api.state.phase);
-  const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1;
+  const ex = api.EX(); api.state.session.entries[ex[0].id] = { sets: [{ kg: 100, reps: 10 }] };
+  api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1;
   api.skipSet(); steps.push(api.state.phase);
   api.stretchDone("skipped");
   const h = api.getHistory();
@@ -120,7 +121,8 @@ test("7 · déroulé de la séance A", () => {
 test("8 · séance Maison inchangée", () => {
   api.setProgram("M"); api.start(true);
   const steps = [api.state.phase];
-  const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1;
+  const ex = api.EX(); api.state.session.entries[ex[0].id] = { sets: [{ l: 10, r: 10 }] };
+  api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1;
   api.skipSet();
   const h = api.getHistory(), last = h[h.length - 1];
   steps.push(api.state.phase, "warmup" in last, "stretch" in last);
@@ -197,7 +199,7 @@ test("13 · programme de la semaine", () => {
     e.id + ":" + e.sets + "x" + (e.type === "hold" ? e.hold + "s" : e.lo + "-" + e.hi) + "/" + e.rest);
   return same([api.PROGRAMS.map((p) => p.id + " " + p.label), plan("C"), plan("A"), plan("B")], [
     ["C Lundi", "A Mardi", "B Jeudi", "M Maison"],
-    ["104:4x4-6/120", "202:4x6-10/120", "103:3x8-10/90", "204:3x8-12/90", "301:3x12-15/60", "115:3x25s/90", "112:2x40s/60"],
+    ["104:4x4-6/120", "202:4x6-10/120", "103:3x8-10/90", "302:3x8-12/90", "301:3x12-15/60", "115:3x25s/90", "112:2x40s/60"],
     ["101:4x8-10/120", "116:3x8-10/120", "107:3x10-12/90", "208:4x15-20/45", "111:3x8-12/60", "205:3x25s/60"],
     ["202:3x6-10/120", "104:3x4-6/120", "201:3x8-10/90", "113:3x10-12/90", "204:3x8-12/90", "209:3x8-10/90", "115:3x25s/90", "112:2x40s/60"],
   ]);
@@ -312,6 +314,35 @@ test("23 · aperçu « À suivre » sur l'écran de repos", () => {
   fresh("A"); api.start(true); api.warmupDone("done"); api.goEffort(); api.state.setIndex = 3; api.goRecovery();
   out.push(/Soulevé de terre roumain .* 8–10 réps 10 kg Avant : séries de montée\./.test(text()));
   return same(out, [true, true, true, true, true]);
+});
+
+test("24 · trois séances à une répétition du haut : la charge monte au lieu de baisser", () => {
+  reset();
+  const s = (d, r) => ({ date: day(d), prog: "B", gym: "1", entries: done(201, r.map((n) => ({ kg: 10, reps: n }))) });
+  put("B", [s(1, [10, 10, 9]), s(8, [10, 10, 9]), s(15, [10, 10, 9])]);
+  fresh("B"); const a = sug("B", 201);
+  put("B", [s(1, [10, 9, 8]), s(8, [10, 9, 8]), s(15, [10, 9, 8])]);
+  fresh("B"); const b = sug("B", 201);
+  put("B", [s(1, [10, 10, 9])]);
+  fresh("B"); const c = sug("B", 201);
+  return same([a.kg, a.nearTop, b.kg, b.reset, c.kg], [12, true, 8, true, 10]);
+});
+test("25 · durée sans les absences, séances vides non enregistrées et nettoyées", () => {
+  reset();
+  const t0 = Date.parse(day(1)), min = 60000;
+  const sess = { date: day(1), startedAt: t0, entries: {} };
+  api.markActivity(sess, t0 + 5 * min); api.markActivity(sess, t0 + 20 * min); api.markActivity(sess, t0 + 35 * min);
+  api.markActivity(sess, t0 + 14 * 60 * min); api.markActivity(sess, t0 + 14 * 60 * min + 10 * min);
+  const dur = Math.round(api.activeMs(sess, t0 + 14 * 60 * min + 10 * min) / min);
+  fresh("A"); api.start(true); api.warmupDone("skipped"); api.goEffort();
+  const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1;
+  api.skipSet(); api.stretchDone("skipped");
+  const empty = api.getHistory().length;
+  put("A", [{ date: day(2), prog: "A", entries: done(101, [{ skipped: true }]) },
+            { date: day(3), prog: "A", durationMs: 15 * 3600000, entries: done(101, [{ kg: 100, reps: 10 }]) }]);
+  api.cleanHistory();
+  const h = JSON.parse(ls.getItem("TEMPO_S_HIST_A"));
+  return same([dur, empty, h.length, "durationMs" in h[0]], [45, 0, 1, false]);
 });
 
 if (errors) { console.error("\n" + errors + " erreur(s)."); process.exit(1); }

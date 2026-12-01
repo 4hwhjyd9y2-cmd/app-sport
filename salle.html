@@ -834,7 +834,14 @@ const EX_C = [
       avoid:"Épaules qui montent vers le plafond en haut de la poussée; coudes qui s'ouvrent à 90° du corps en fin de série; haltères qui descendent vers le cou ou remontent au-dessus des yeux; décoller les fesses ou creuser le bas du dos pour finir la poussée",
       note:"La série s'arrête dès que les épaules prennent le relais des pectoraux, ou que le creux du bas du dos grandit : cette répétition ne compte pas. Une douleur ou un pincement à l'avant de l'épaule, ce n'est pas de la fatigue : arrête l'exercice. Le poids saisi est celui d'UN haltère." } },
 
-  like(ROWING, { sets:3 }),
+  { id:302, name:"Tirage horizontal à la poulie basse", short:"Tirage poulie basse", muscle:"Milieu du dos · Dorsaux",
+    gymDep:true,
+    type:"machine", sets:3, target:"8–12 réps", lo:8, hi:12, rest:90, startKg:30, kgStep:5,
+    tech:{ place:"Assis face à la poulie basse, pieds calés sur les appuis, genoux légèrement pliés. Poignée triangle (paumes face à face), bras tendus devant toi, buste droit, ventre gainé, épaules basses.",
+      move:"Serre d'abord les omoplates, puis tire la poignée vers le bas du ventre en gardant les coudes près du corps. Tiens une seconde, omoplates serrées, puis reviens lentement jusqu'aux bras tendus en laissant les omoplates s'écarter, sans bouger le buste.",
+      feel:"Milieu du dos entre les omoplates, et les côtés du dos sous les aisselles. Les bras ne font que transmettre.",
+      avoid:"Se balancer d'avant en arrière pour tirer plus lourd; arrondir le dos au retour; creuser le bas du dos en fin de tirage (garde le ventre serré); hausser les épaules; tirer seulement avec les bras",
+      note:"Charge sur la pile de la machine : elle n'est comparable que dans la même salle. Si le dos bouge pour finir la répétition, la charge est trop lourde." } },
 
   { id:301, name:"Élévations latérales aux haltères", short:"Élévations latérales", muscle:"Épaules (côtés)",
     type:"machine", sets:3, target:"12–15 réps", lo:12, hi:15, rest:60, startKg:4, kgStep:1,
@@ -1196,6 +1203,23 @@ function frDate(iso){ const d=new Date(iso); const p=(x)=>String(x).padStart(2,"
 function getHistory(){ return store.get(kHist(), []); }
 /* Toutes les séances (A, B, Maison) triées par date : les id d'exercice sont uniques entre
    séances, donc un exercice déplacé d'une séance à l'autre retrouve son historique. */
+function hasDoneSet(s){
+  return !!(s && s.entries) && Object.keys(s.entries).some(k=>{
+    const e=s.entries[k]; return e && e.sets && e.sets.some(r=> r && !r.skipped);
+  });
+}
+/* Nettoyage au démarrage (et après une restauration) : séances sans aucune série faite retirées,
+   durées de plus de 4 h (séance restée ouverte, avant le calcul des absences) effacées. */
+function cleanHistory(){
+  PROGRAMS.forEach(p=>{
+    const k="TEMPO_S_HIST_"+p.id, h=store.get(k, null);
+    if(!Array.isArray(h)) return;
+    let changed=false;
+    const out=h.filter(s=>{ const ok=hasDoneSet(s); if(!ok) changed=true; return ok; });
+    out.forEach(s=>{ if(s.durationMs > 4*3600*1000){ delete s.durationMs; changed=true; } });
+    if(changed) store.set(k, out);
+  });
+}
 function allHistory(){
   let all=[];
   PROGRAMS.forEach(p=>{ all=all.concat(store.get("TEMPO_S_HIST_"+p.id, [])); });
@@ -1243,6 +1267,17 @@ function newSession(){ return { date:new Date().toISOString(), startedAt:Date.no
 
 /* ============ CHRONO GLOBAL DE SÉANCE ============ */
 function sessionStart(s){ return (s && (s.startedAt || Date.parse(s.date))) || Date.now(); }
+/* Absences : plus de 20 min sans rien enregistrer (séance laissée ouverte, reprise le lendemain).
+   Ce temps est retiré de la durée de la séance (pausedMs). */
+const IDLE_MAX = 20*60*1000;
+function markActivity(s, now){
+  if(!s) return;
+  now = now || Date.now();
+  const last = s.lastAt || sessionStart(s), gap = now-last;
+  if(gap > IDLE_MAX) s.pausedMs = (s.pausedMs||0) + gap;
+  s.lastAt = now;
+}
+function activeMs(s, now){ return Math.max(0, (now||Date.now()) - sessionStart(s) - ((s && s.pausedMs)||0)); }
 function fmtClock(ms){
   const t=Math.max(0,Math.floor(ms/1000)), h=Math.floor(t/3600), m=Math.floor((t%3600)/60), sec=t%60;
   const p=(x)=>String(x).padStart(2,"0");
@@ -1254,7 +1289,7 @@ function fmtDuration(ms){
 }
 function updateElapsed(){
   const el=document.getElementById("elapsed");
-  if(el && state.session) el.textContent=fmtClock(Date.now()-sessionStart(state.session));
+  if(el && state.session) el.textContent=fmtClock(activeMs(state.session));
 }
 setInterval(updateElapsed, 1000);
 function ensureEntry(){
@@ -1265,6 +1300,7 @@ function ensureEntry(){
   }
 }
 function saveActive(){
+  markActivity(state.session);
   const a={ exIndex:state.exIndex, setIndex:state.setIndex, session:state.session };
   if(state.phase==="warmup" || state.phase==="stretch" || state.phase==="prep") a.phase=state.phase; // reprise sur le bon écran
   store.set(kActive(), a);
@@ -1321,12 +1357,16 @@ function stretchDone(v){ state.session.stretch=v; goEnd(); }
 function finishSession(){ if(curProg().warmup) goStretch(); else goEnd(); }
 function goEnd(){
   stopCountdown(); releaseAwake();
-  state.session.durationMs = Date.now()-sessionStart(state.session);
-  // sauvegarder la séance dans l'historique
-  const h=getHistory();
-  h.push(state.session);
-  while(h.length>60) h.shift();
-  store.set(kHist(), h);
+  markActivity(state.session);
+  state.session.durationMs = activeMs(state.session);
+  delete state.session.lastAt;
+  // sauvegarder la séance dans l'historique, sauf si aucune série n'a été faite (ouverte par erreur)
+  if(hasDoneSet(state.session)){
+    const h=getHistory();
+    h.push(state.session);
+    while(h.length>60) h.shift();
+    store.set(kHist(), h);
+  }
   clearActive();
   setPhase("end"); renderTopbar(); renderEnd();
 }
@@ -1621,7 +1661,8 @@ function renderRecovery(){
   // dernière fois
   const last=lastTimeResult(ex.id, state.setIndex);
   const sgr=suggestLoad(ex);
-  const bumpTxt = (sgr && sgr.bumped) ? '<div class="lasttime up">Toutes tes séries ont atteint le haut de fourchette la dernière fois : '+(sgr.kg!=null?'charge montée':'assistance baissée')+'.</div>'
+  const bumpTxt = (sgr && sgr.nearTop) ? '<div class="lasttime up">3 séances de suite à une répétition du haut de fourchette : '+(sgr.kg!=null?'charge montée':'assistance baissée')+'. Le bas de fourchette suffit avec cette charge.</div>'
+    : (sgr && sgr.bumped) ? '<div class="lasttime up">Toutes tes séries ont atteint le haut de fourchette la dernière fois : '+(sgr.kg!=null?'charge montée':'assistance baissée')+'.</div>'
     : (sgr && sgr.reset) ? '<div class="lasttime">3 séances de suite à cette charge sans gagner de répétition : '+(sgr.kg!=null?'charge baissée':'assistance remontée')+' pour repartir.</div>' : '';
   const lastHtml = last ? '<div class="lasttime">Dernière fois : <b>'+fmtResult(ex,last)+'</b></div>'+bumpTxt
                         : '<div class="lasttime">Première fois sur cette série</div>';
@@ -1843,6 +1884,14 @@ function stallBase(ex){
    les séries prévues ce jour-là ont atteint le haut de fourchette. En cas de stagnation (3 séances
    sans progrès), elle redescend d'environ 10 % (au moins un palier), ou l'assistance remonte d'un
    palier, pour repartir. */
+/* « À une répétition près » : toutes les séries prévues faites à la même charge, toutes dans la
+   fourchette, et une seule répétition manque pour atteindre le haut partout. */
+function oneShort(ex, last, base){
+  if(!last || last.done.length<last.planned) return false;
+  const key=loadKey(ex), d=last.done;
+  if(!d.every(r=>r[key]===base && r.reps>=ex.lo)) return false;
+  return d.reduce((t,r)=>t+r.reps,0) >= last.planned*ex.hi - 1;
+}
 function suggestLoad(ex){
   const last=lastSessionSets(ex);
   const done=last ? last.done : null;
@@ -1852,6 +1901,7 @@ function suggestLoad(ex){
     if(!w) return { kg:ex.startKg, bumped:false };
     if(ex.kgStep && allTop) return { kg:w.base+ex.kgStep, bumped:true };
     if(ex.kgStep && stallBase(ex)===w.base){
+      if(oneShort(ex, last, w.base)) return { kg:w.base+ex.kgStep, bumped:true, nearTop:true };
       const d=roundToStep(w.base*0.10, ex.kgStep), kg=Math.round((w.base-d)*100)/100;
       if(kg>0) return { kg, bumped:false, reset:true, delta:d };
     }
@@ -1861,6 +1911,7 @@ function suggestLoad(ex){
     const w=done ? workLoad(ex, done) : null;
     if(!w) return { assist:ex.startAssist, bumped:false };
     if(allTop) return { assist:Math.max(0,w.base-ex.assistStep), bumped:true };
+    if(stallBase(ex)===w.base && oneShort(ex, last, w.base)) return { assist:Math.max(0,w.base-ex.assistStep), bumped:true, nearTop:true };
     if(stallBase(ex)===w.base) return { assist:w.base+ex.assistStep, bumped:false, reset:true, delta:ex.assistStep };
     return { assist:w.base, bumped:false };
   }
@@ -2198,6 +2249,7 @@ function doRestore(){
       }
     });
   }catch(e){ toast("Restauration impossible"); return; }
+  cleanHistory();
   progId = store.get(K.PROG, "A");
   applyProgram(); state.levels=loadLevels(); state.session=null;
   closeSheet(); goHome(); toast(added+" séance"+(added>1?"s":"")+" ajoutée"+(added>1?"s":"")+" ✓");
@@ -2315,6 +2367,7 @@ document.addEventListener("click",(ev)=>{
 });
 
 /* ============ DÉMARRAGE ============ */
+cleanHistory();
 renderTopbar();
 goHome();
 </script>
