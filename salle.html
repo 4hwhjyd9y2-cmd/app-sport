@@ -781,7 +781,7 @@ const ROWING = { id:204, name:"Tractions australiennes aux anneaux", short:"Trac
 
 const LSIT = { id:115, name:"L-sit", short:"L-sit", muscle:"Compression · Triceps · Épaules",
     type:"hold", sets:3, target:"tenue 25 s", hold:25, rest:90,
-    levels:["Fesses décollées, pieds au sol","Un pied levé en alternance","Tuck (deux genoux groupés)","Tuck + une jambe à moitié tendue en alternance","Tuck + une jambe tendue en alternance","L-sit complet"], lvl0:3,
+    levels:["Fesses décollées, pieds au sol","Un pied levé en alternance","Tuck (deux genoux groupés)","Tuck + jambes à moitié tendues","Tuck + une jambe tendue en alternance","L-sit complet"], lvl0:3,
     techByLevel:[
       { place:"Assis au sol entre deux haltères hexagonaux (ou deux parallettes), posés à côté des hanches. Mains sur les haltères, bras tendus, jambes tendues devant toi, talons au sol.",
         move:"Pousse dans les mains en tendant les bras et en baissant les épaules, pour décoller les fesses du sol. Les talons restent posés. Tiens la position.",
@@ -798,10 +798,10 @@ const LSIT = { id:115, name:"L-sit", short:"L-sit", muscle:"Compression · Trice
         avoid:"Genoux sous le niveau des hanches; dos creux et bassin basculé en avant; épaules qui remontent; genoux qui redescendent au fil de la tenue; buste penché en arrière",
         note:"Tu passes au niveau suivant quand tu tiens 3 × 25 s avec les genoux au-dessus des hanches du début à la fin." },
       { place:"Position tuck sur les barres de dips, bras tendus, épaules basses, bassin enroulé.",
-        move:"Depuis le tuck, avance un pied devant toi jusqu'à ce que le genou soit plié à angle droit, la cuisse reste à hauteur des hanches. L'autre genou reste groupé contre la poitrine. Change de jambe à la moitié de la tenue.",
-        feel:"Arrière des bras, bas des épaules, et le bas du ventre qui travaille plus fort du côté de la jambe avancée.",
-        avoid:"Cuisse de la jambe avancée qui tombe sous les hanches; buste qui part en arrière pour compenser; épaules qui remontent",
-        note:"Niveau intermédiaire : il allonge le levier petit à petit avant la jambe complètement tendue. Tu peux aussi avancer les deux jambes en même temps, cuisses serrées à l'horizontale : ouvre un peu plus l'angle des genoux à chaque séance. Tu passes au niveau suivant quand tu tiens 3 × 25 s cuisses à l'horizontale." },
+        move:"Depuis le tuck, avance les deux pieds devant toi, cuisses serrées à hauteur des hanches, genoux à moitié pliés. Ouvre un peu plus l'angle des genoux à chaque séance, tant que les cuisses restent à l'horizontale. Si c'est trop dur, avance une seule jambe et change de jambe à la moitié de la tenue.",
+        feel:"Arrière des bras, bas des épaules, et le bas du ventre qui travaille plus fort qu'en tuck.",
+        avoid:"Cuisses qui tombent sous les hanches; buste qui part en arrière pour compenser; épaules qui remontent",
+        note:"Niveau intermédiaire : il allonge le levier petit à petit avant la jambe complètement tendue. Tendre les jambes demande aussi de la souplesse à l'arrière des cuisses : les étirements des ischios en fin de séance aident. Tu passes au niveau suivant quand tu tiens 3 × 25 s cuisses à l'horizontale." },
       { place:"Position tuck, bras tendus, épaules basses.",
         move:"Depuis le tuck, tends une jambe devant toi à l'horizontale, l'autre reste groupée. Change de jambe à la moitié de la tenue.",
         feel:"Bas du ventre et avant de la hanche de la jambe tendue.",
@@ -942,7 +942,7 @@ const EX_A = [
 
   { id:205, name:"Hollow body", short:"Hollow body", muscle:"Gainage profond",
     type:"hold", sets:3, target:"tenue 25 s", hold:25, rest:60,
-    levels:["Genoux pliés, bras le long du corps","Genoux pliés, bras au-dessus de la tête","Une jambe tendue","Jambes tendues, bras le long du corps","Jambes tendues, bras au-dessus de la tête"], lvl0:0,
+    levels:["Genoux pliés, bras le long du corps","Genoux pliés, bras au-dessus de la tête","Une jambe tendue","Jambes tendues à 70°, puis plus bas","Jambes tendues, bras au-dessus de la tête"], lvl0:0,
     techByLevel:[
       { place:"Allongé sur le dos, bas du dos écrasé activement contre le sol, genoux pliés au-dessus des hanches, épaules et tête légèrement décollées, bras le long du corps.",
         move:"Aucun mouvement, tu tiens la position en gardant le bas du dos plaqué au sol. Respire normalement.",
