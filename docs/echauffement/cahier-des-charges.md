@@ -119,21 +119,18 @@ Version du 18/11/2026, mise à jour le 26/11/2026 (semaine en 3 séances : lundi
 - **Quand il s'affiche** : pour les séances en salle (C, A et B), à la place de l'écran « Séance terminée », après la dernière série (qu'elle soit faite ou passée). L'écran « Séance terminée » s'affiche ensuite. Il s'affiche aussi en reprenant une séance quittée sur cet écran.
 - **Contenu, de haut en bas** :
   - barre de navigation : « Accueil », titre « Étirements », bouton son ;
-  - titre « Étirements », sous-titre « Environ 4 min. Ta séance est enregistrée à la fin, ou si tu passes. » ;
+  - titre « Étirements », sous-titre « Environ 2 min. Ta séance est enregistrée à la fin, ou si tu passes. » ;
   - l'étirement en cours : nom, côté s'il y a lieu, explication, chrono en anneau ;
-  - la liste des 6 étapes, l'étape en cours mise en avant, les étapes finies marquées comme faites ;
+  - la liste des 3 étapes, l'étape en cours mise en avant, les étapes finies marquées comme faites ;
   - barre du bas : « Passer » et « Démarrer » avant le premier chrono ; pendant les chronos, « Passer les étirements ».
-- **Les 6 étapes, dans l'ordre** :
+- **Les 3 étapes, dans l'ordre** (6 étapes et 4 min 30 jusqu'au 14/12/2026) :
   1. Ischios, 60 s : « Assis, jambes tendues devant toi. Penche le buste vers les pieds en gardant le dos long, sans forcer. »
-  2. Ischios, 60 s (même texte).
-  3. Fléchisseurs de hanche, genou gauche au sol, 30 s.
-  4. Fléchisseurs de hanche, genou droit au sol, 30 s.
-  5. Fléchisseurs de hanche, genou gauche au sol, 30 s.
-  6. Fléchisseurs de hanche, genou droit au sol, 30 s.
+  2. Fléchisseurs de hanche, genou gauche au sol, 30 s.
+  3. Fléchisseurs de hanche, genou droit au sol, 30 s.
   - Explication des fléchisseurs (version active) : « Un genou au sol, buste droit. Serre le fessier du côté du genou au sol et enroule le bassin, pubis vers le nombril. N'avance pas les hanches : l'étirement vient seulement de l'enroulement. »
 - **Ce que je peux faire** :
   - « Démarrer » lance l'étape 1. À la fin de chaque chrono, un bip, puis 5 secondes de transition affichant l'étape suivante (« Change de côté » quand c'est le cas), puis le chrono suivant démarre seul ;
-  - à la fin de l'étape 6 : étirements enregistrés comme faits, puis écran « Séance terminée » ;
+  - à la fin de la dernière étape : étirements enregistrés comme faits, puis écran « Séance terminée » ;
   - « Passer » ou « Passer les étirements » à tout moment : étirements enregistrés comme passés, puis écran « Séance terminée » ;
   - « Accueil » : revient à l'accueil, la séance reste en cours et se reprend sur cet écran, à l'étape 1.
 - **Règles** : la séance est écrite dans l'historique au passage à « Séance terminée », comme aujourd'hui. Sa durée inclut donc les étirements.
@@ -210,3 +207,4 @@ Version du 18/11/2026, mise à jour le 26/11/2026 (semaine en 3 séances : lundi
 - 25/11/2026 : dessins retirés (bonhommes jugés trop sommaires, pas d'illustration réaliste possible) ; les fiches restent, ouvertes d'emblée à l'échauffement et aux étirements, à déplier dans les préparations. `FIGS` supprimé.
 - 26/11/2026 : semaine en 3 séances (lundi haut du corps, mardi jambes et abdos, jeudi corps entier). Les exercices partagés entre séances (tractions, dips, rowing aux anneaux, L-sit, suspension) gardent leur `ramp` et leur `prep`, qui s'affichent donc dans chaque séance où ils sont. Plus de préparation au L-sit : il suit les dips, qui préparent déjà poignets et épaules. Développé couché du lundi : une seule série de montée (75 % × 4), il suit les tractions et les dips ; Y-T-W gardé avant les dips. Soulevé de terre roumain : 50 % × 8.
 - 26/11/2026 : préparation et séries de montée sur une page à part (« Préparation »), avant l'écran d'effort de la 1re série, à la demande de l'utilisateur : l'écran d'exercice ne montre plus que la série à faire.
+- 14/12/2026 : séances faites le lundi, le mercredi et le vendredi, nommées ainsi dans l'appli. Étirements ramenés à 2 min (ischios 60 s, fléchisseurs 30 s par côté) parce qu'ils étaient toujours passés : mieux vaut peu à chaque séance. Charnière de hanche au bâton avant le soulevé de terre roumain. Le lundi, dips préparés par les poignets seuls (omoplates déjà chaudes après les tractions). Le vendredi, fentes bulgares en premier.

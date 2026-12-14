@@ -389,6 +389,12 @@ const MOVES = {
       move:"Fais glisser les bras vers le haut le long du mur, presque jusqu'à les tendre, puis redescends à la position de départ, lentement.",
       feel:"Entre les omoplates et à l'arrière des épaules.",
       avoid:"Bas du dos qui décolle du mur; mains ou coudes qui quittent le mur (monte moins haut)" } },
+  hinge:{ name:"Charnière de hanche au bâton", dose:"8",
+    tech:{ place:"Debout, pieds largeur des hanches, genoux légèrement pliés. Un bâton (ou une barre vide légère) tenu dans le dos, à la verticale : il touche l'arrière de la tête, le haut du dos et le bas du dos.",
+      move:"Pousse les fesses vers l'arrière, comme pour fermer une porte avec les fesses : le buste se penche, les genoux ne bougent presque pas. Descends jusqu'à sentir l'arrière des cuisses tirer, puis remonte en serrant les fesses. Lentement.",
+      feel:"L'arrière des cuisses qui s'étire en descendant, puis les fesses en remontant.",
+      avoid:"Le bâton qui quitte la tête ou le bas du dos (dos qui s'arrondit ou se creuse); plier les genoux comme pour un squat; descendre plus bas que ce que ton dos plat permet",
+      note:"C'est exactement le geste du soulevé de terre roumain, sans charge : les 3 points de contact du bâton te disent si ton dos reste plat." } },
   hamstrings:{ name:"Ischios", dose:"60 s",
     tech:{ place:"Assis au sol, jambes tendues et serrées devant toi, pointes de pieds vers le plafond.",
       move:"Penche-toi en avant à partir des hanches, dos droit, comme pour poser le ventre sur les cuisses. Mains posées sur les jambes. Arrête-toi à une tension douce et tiens, en respirant.",
@@ -408,15 +414,22 @@ const WARMUP = {
   ],
   rowerNote:"Résistance 3 à 5. Jambes, puis dos, puis bras ; au retour, dans l'ordre inverse.",
 };
-/* Étirements de fin, enchaînés avec un chrono. */
+/* Étirements de fin, enchaînés avec un chrono (ramenés à 2 min le 15/12/2026 : mieux vaut peu à
+   chaque séance que beaucoup une fois. Ischios pour le L-sit, fléchisseurs pour le bas du dos). */
 const STRETCHES = [
   { move:"hamstrings", name:"Ischios", sec:60 },
-  { move:"hamstrings", name:"Ischios", sec:60 },
-  { move:"hipFlexor", name:"Fléchisseurs de hanche", side:"gauche", sec:30 },
-  { move:"hipFlexor", name:"Fléchisseurs de hanche", side:"droit", sec:30 },
   { move:"hipFlexor", name:"Fléchisseurs de hanche", side:"gauche", sec:30 },
   { move:"hipFlexor", name:"Fléchisseurs de hanche", side:"droit", sec:30 },
 ];
+const STRETCH_GAP = 5;   // secondes entre deux étirements
+function stretchMinutes(){ return Math.max(1, Math.round((STRETCHES.reduce((t,x)=>t+x.sec,0) + STRETCH_GAP*(STRETCHES.length-1))/60)); }
+const WARMUP_MIN = 6;
+/* Durée estimée d'une séance : séries et repos, plus 1 min par exercice qui a une préparation ou
+   des séries de montée, plus l'échauffement et les étirements des séances en salle. */
+function estMinutes(p){
+  const work = p.ex.reduce((s,e)=> s + e.sets*(e.rest+35) + 180 + ((e.prep||e.ramp) ? 60 : 0), 0)/60;
+  return Math.round(work + (p.warmup ? WARMUP_MIN + stretchMinutes() : 0));
+}
 
 /* ============ SÉANCE MAISON (reprise de l'app maison) ============ */
 const EX_MAISON = [
@@ -686,7 +699,7 @@ const EX_MAISON = [
 /* Même id dans chaque séance : historique, charge proposée et niveau sont partagés.
    Chaque séance en prend une copie (like), avec ses propres réglages (séries, rappel). */
 const like = (base, over)=> Object.assign({}, base, over || {});
-/* Jusqu'à cette date incluse, le jeudi, dips et tractions se font 2 à 3 répétitions avant
+/* Jusqu'à cette date incluse, à la séance B (vendredi), dips et tractions se font 2 à 3 répétitions avant
    l'échec : les coudes s'habituent à les faire deux fois par semaine (depuis le 30/11/2026). */
 const EASY_UNTIL = "2026-12-17";
 
@@ -815,7 +828,7 @@ const LSIT = { id:115, name:"L-sit", short:"L-sit", muscle:"Compression · Trice
 const SUSPENSION = { id:112, name:"Suspension à la barre", short:"Suspension à la barre", muscle:"Prise · Avant-bras · Épaules",
     type:"hold", sets:2, target:"tenue 40 s", hold:40, rest:60,
     tech:{ place:"Suspendu à la barre de traction, mains en pronation (paumes vers l'avant) largeur d'épaules, pouces enroulés autour de la barre, bras tendus, pieds dans le vide.",
-      move:"Engage les épaules : tire-les un peu vers le bas, sans plier les coudes, et garde-les engagées toute la tenue. C'est la position de départ des relevés suspendus. Tiens aussi longtemps que possible, puis arrête le chrono quand tu lâches.",
+      move:"Engage les épaules : tire-les un peu vers le bas, sans plier les coudes, et garde-les engagées toute la tenue. C'est la position de départ des relevés suspendus. Tiens jusqu'à la fin du chrono (40 s), ou arrête-le dès que tu lâches.",
       feel:"Les mains et les avant-bras surtout, plus le bas des épaules et le haut du dos qui tiennent la position.",
       avoid:"Épaules complètement relâchées dans les oreilles; se balancer; bloquer la respiration",
       note:"Les relevés suspendus reviendront quand tu tiendras 40 s sur les deux séries à chaque séance, et 3 × 12 jambes tendues à la chaise sans creuser le dos." } };
@@ -823,16 +836,8 @@ const SUSPENSION = { id:112, name:"Suspension à la barre", short:"Suspension à
 /* ============ LUNDI · HAUT DU CORPS (programme C) ============ */
 const EX_C = [
   like(TRACTIONS),
-  like(DIPS),
-
-  { id:103, name:"Développé couché aux haltères", short:"Développé couché", muscle:"Poitrine · Triceps",
-    ramp:[{ pct:75, reps:4 }],
-    type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, rest:90, startKg:8, kgStep:2.5,
-    tech:{ place:"Allongé sur un banc plat, pieds à plat au sol, fesses collées au banc. Serre les omoplates et tire-les vers les fesses, puis garde-les plaquées dans le banc jusqu'à la dernière répétition. Un haltère dans chaque main au niveau du bas de la poitrine, paumes tournées un peu l'une vers l'autre (environ 45°).",
-      move:"Pousse les haltères au-dessus de la poitrine, coudes à environ 45° du corps et avant-bras verticaux. Arrête-toi en haut juste avant que les omoplates décollent du banc, sans tendre les bras à fond. Redescends en 2 à 3 s jusqu'au bas de la poitrine, pas plus bas.",
-      feel:"Poitrine, puis arrière des bras. Si ce sont surtout les épaules qui poussent, les omoplates ont lâché ou les coudes se sont ouverts.",
-      avoid:"Épaules qui montent vers le plafond en haut de la poussée; coudes qui s'ouvrent à 90° du corps en fin de série; haltères qui descendent vers le cou ou remontent au-dessus des yeux; décoller les fesses ou creuser le bas du dos pour finir la poussée",
-      note:"La série s'arrête dès que les épaules prennent le relais des pectoraux, ou que le creux du bas du dos grandit : cette répétition ne compte pas. Une douleur ou un pincement à l'avant de l'épaule, ce n'est pas de la fatigue : arrête l'exercice. Le poids saisi est celui d'UN haltère." } },
+  /* Après 4 séries de tractions, les omoplates sont déjà chaudes : les poignets suffisent. */
+  like(DIPS, { prep:["wrists"] }),
 
   { id:302, name:"Tirage horizontal à la poulie basse", short:"Tirage poulie basse", muscle:"Milieu du dos · Dorsaux",
     gymDep:true,
@@ -842,6 +847,15 @@ const EX_C = [
       feel:"Milieu du dos entre les omoplates, et les côtés du dos sous les aisselles. Les bras ne font que transmettre.",
       avoid:"Se balancer d'avant en arrière pour tirer plus lourd; arrondir le dos au retour; creuser le bas du dos en fin de tirage (garde le ventre serré); hausser les épaules; tirer seulement avec les bras",
       note:"Charge sur la pile de la machine : elle n'est comparable que dans la même salle. Si le dos bouge pour finir la répétition, la charge est trop lourde." } },
+
+  { id:103, name:"Développé couché aux haltères", short:"Développé couché", muscle:"Poitrine · Triceps",
+    ramp:[{ pct:75, reps:4 }],
+    type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, rest:90, startKg:8, kgStep:2.5,
+    tech:{ place:"Allongé sur un banc plat, pieds à plat au sol, fesses collées au banc. Serre les omoplates et tire-les vers les fesses, puis garde-les plaquées dans le banc jusqu'à la dernière répétition. Un haltère dans chaque main au niveau du bas de la poitrine, paumes tournées un peu l'une vers l'autre (environ 45°).",
+      move:"Pousse les haltères au-dessus de la poitrine, coudes à environ 45° du corps et avant-bras verticaux. Arrête-toi en haut juste avant que les omoplates décollent du banc, sans tendre les bras à fond. Redescends en 2 à 3 s jusqu'au bas de la poitrine, pas plus bas.",
+      feel:"Poitrine, puis arrière des bras. Si ce sont surtout les épaules qui poussent, les omoplates ont lâché ou les coudes se sont ouverts.",
+      avoid:"Épaules qui montent vers le plafond en haut de la poussée; coudes qui s'ouvrent à 90° du corps en fin de série; haltères qui descendent vers le cou ou remontent au-dessus des yeux; décoller les fesses ou creuser le bas du dos pour finir la poussée",
+      note:"La série s'arrête dès que les épaules prennent le relais des pectoraux, ou que le creux du bas du dos grandit : cette répétition ne compte pas. Une douleur ou un pincement à l'avant de l'épaule, ce n'est pas de la fatigue : arrête l'exercice. Le poids saisi est celui d'UN haltère." } },
 
   { id:301, name:"Élévations latérales aux haltères", short:"Élévations latérales", muscle:"Épaules (côtés)",
     type:"machine", sets:3, target:"12–15 réps", lo:12, hi:15, rest:60, startKg:4, kgStep:1,
@@ -855,7 +869,7 @@ const EX_C = [
   like(SUSPENSION),
 ];
 
-/* ============ MARDI · JAMBES ET ABDOS (programme A) ============ */
+/* ============ MERCREDI · JAMBES ET ABDOS (programme A) ============ */
 const EX_A = [
   { id:101, name:"Presse à cuisses", short:"Presse à cuisses", muscle:"Cuisses · Fessiers",
     gymDep:true, ramp:[{ pct:50, reps:8 }, { pct:75, reps:4 }],
@@ -875,7 +889,7 @@ const EX_A = [
     ] },
 
   { id:116, name:"Soulevé de terre roumain aux haltères", short:"Soulevé de terre roumain", muscle:"Ischios · Fessiers",
-    ramp:[{ pct:50, reps:8 }],
+    ramp:[{ pct:50, reps:8 }], prep:["hinge"],
     type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, rest:120, startKg:10, kgStep:2,
     tech:{ place:"Debout, pieds largeur des hanches, un haltère dans chaque main devant les cuisses, paumes vers toi. Genoux légèrement pliés, et ils le restent toute la série. Omoplates serrées, ventre gainé.",
       move:"Pousse les fesses vers l'arrière en gardant le dos plat : le buste se penche et les haltères glissent le long des cuisses, puis des tibias. Descends jusqu'à sentir l'arrière des cuisses tirer fort, souvent vers le milieu des tibias, puis remonte en poussant les hanches vers l'avant et en serrant les fesses.",
@@ -969,11 +983,9 @@ const EX_A = [
     ] },
 ];
 
-/* ============ JEUDI · CORPS ENTIER (programme B) ============ */
+/* ============ VENDREDI · CORPS ENTIER (programme B) ============ */
+/* Fentes en premier (depuis le 15/12/2026) : la prise est encore fraîche, avant les tractions. */
 const EX_B = [
-  like(DIPS, { sets:3, easyUntil:EASY_UNTIL }),
-  like(TRACTIONS, { sets:3, easyUntil:EASY_UNTIL }),
-
   { id:201, name:"Fentes bulgares aux haltères", short:"Fentes bulgares", muscle:"Cuisses · Fessiers",
     ramp:[{ bodyweight:true, reps:6 }],
     type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, perSide:true, sideWord:"jambe", rest:90, startKg:6, kgStep:2,
@@ -983,6 +995,9 @@ const EX_B = [
       avoid:"Genou avant qui rentre vers l'intérieur; buste trop penché en avant; prendre appui sur le pied arrière; haltères trop lourds qui déséquilibrent",
       note:"C'est ta fente de la maison, en version chargée. Le poids saisi est celui d'UN haltère, et les répétitions sont par jambe." } },
 
+  like(DIPS, { sets:3, easyUntil:EASY_UNTIL }),
+  like(TRACTIONS, { sets:3, easyUntil:EASY_UNTIL }),
+
   { id:113, name:"Leg curl assis à la machine", short:"Leg curl assis", muscle:"Ischios",
     gymDep:true, ramp:[{ pct:50, reps:8 }],
     type:"machine", sets:3, target:"10–12 réps", lo:10, hi:12, rest:90, startKg:20, kgStep:5,
@@ -991,8 +1006,6 @@ const EX_B = [
       feel:"L'arrière des cuisses, sur toute la longueur.",
       avoid:"Décoller les fesses du siège; remonter d'un coup en laissant tomber la charge; s'arrêter à mi-course",
       note:"Garde toujours la même machine : les charges ne se comparent pas d'une machine à l'autre." } },
-
-  like(ROWING, { sets:3 }),
 
   { id:209, name:"Développé militaire à la machine", short:"Développé militaire", muscle:"Épaules · Triceps",
     gymDep:true, prep:["wallSlide"],
@@ -1012,17 +1025,33 @@ const EX_B = [
    Avant le 30/11/2026, A et B étaient deux séances corps entier (mardi et jeudi). */
 const PROGRAMS = [
   { id:"C", label:"Lundi",  name:"Séance du lundi", day:"Haut du corps",   ex:EX_C, warmup:true },
-  { id:"A", label:"Mardi",  name:"Séance du mardi", day:"Jambes et abdos", ex:EX_A, warmup:true },
-  { id:"B", label:"Jeudi",  name:"Séance du jeudi", day:"Corps entier",    ex:EX_B, warmup:true },
+  { id:"A", label:"Mercredi", name:"Séance du mercredi", day:"Jambes et abdos", ex:EX_A, warmup:true },
+  { id:"B", label:"Vendredi", name:"Séance du vendredi", day:"Corps entier",    ex:EX_B, warmup:true },
   { id:"M", label:"Maison", name:"Séance maison",   day:"Full body",       ex:EX_MAISON },
 ];
-/* Ordre des exercices des séances A et B avant le 30/11/2026, pour l'export de ces séances. */
-const OLD_ORDER = { A:[101,107,103,104,115,111,112], B:[201,113,202,204,209,205,208] };
+/* Séance du jour (depuis le 15/12/2026 : lundi, mercredi, vendredi), ouverte d'office à l'accueil.
+   Clés de getDay() : 0 dimanche, 1 lundi… */
+const DAY_PROG = { 1:"C", 3:"A", 5:"B" };
+/* Exercices retirés des séances, gardés pour l'export et l'historique des anciennes séances. */
+const RETIRED = [ ROWING ];   // tractions australiennes aux anneaux : vendredi jusqu'au 14/12/2026
+/* Ordre des exercices des anciennes versions de chaque séance, pour l'export : une séance
+   enregistrée avant la date « before » garde l'ordre qu'elle avait. Du plus ancien au plus récent. */
+const PAST_ORDERS = {
+  A:[ { before:"2026-11-30", ids:[101,107,103,104,115,111,112] } ],
+  B:[ { before:"2026-11-30", ids:[201,113,202,204,209,205,208] },
+      { before:"2026-12-15", ids:[202,104,201,113,204,209,115,112] } ],
+  C:[ { before:"2026-12-01", ids:[104,202,103,204,301,115,112] },
+      { before:"2026-12-15", ids:[104,202,103,302,301,115,112] } ],
+};
+function pastOrder(s){
+  const d=String(s.date||""), o=(PAST_ORDERS[s.prog]||[]).find(x=>d<x.before);
+  return o ? o.ids : null;
+}
 /* Fiche d'un exercice par id, toutes séances confondues (export des anciennes séances). */
 function exById(id){
   const cur=EX.find(e=>e.id===id); if(cur) return cur;
   for(const p of PROGRAMS){ const e=p.ex.find(x=>x.id===id); if(e) return e; }
-  return null;
+  return RETIRED.find(e=>e.id===id) || null;
 }
 let EX = [];
 let TOTAL_SETS = 0;
@@ -1055,6 +1084,20 @@ function setProgram(id){
   state.levels=loadLevels();
   state.session=null; state.exIndex=0; state.setIndex=0;
   stopCountdown(); goHome();
+}
+/* Séance du jour : à l'ouverture (et au retour dans l'appli, sur l'accueil), on affiche la séance
+   prévue ce jour-là. On reste sur la séance mémorisée si elle a une séance en cours commencée
+   aujourd'hui. Renvoie true si la séance affichée a changé. */
+function sameDay(a, b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function pickTodayProgram(now){
+  now = now || new Date();
+  const t = DAY_PROG[now.getDay()];
+  if(!t || t===progId) return false;
+  const a = store.get(kActive(), null);
+  if(a && a.session && sameDay(new Date(sessionStart(a.session)), now)) return false;
+  progId=t; store.set(K.PROG, progId);
+  applyProgram();
+  return true;
 }
 
 /* ============ ÉTAT ============ */
@@ -1488,8 +1531,8 @@ function iconMute(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="curren
 
 /* ============ RENDU : ACCUEIL ============ */
 function renderHome(){
-  const est = Math.round(EX.reduce((s,e)=> s + e.sets*(e.rest+35) + 180, 0)/60);
   const prog = curProg();
+  const est = estMinutes(prog);
   const active = getActive();
   let rows="";
   EX.forEach(e=>{
@@ -1705,7 +1748,7 @@ function nextPreview(nx){
   if(!nx){
     return '<div class="group next-card"><div class="next-kicker">Fin de séance</div>'+
       '<div class="next-title">'+(curProg().warmup ? 'Étirements' : 'Séance terminée')+'</div>'+
-      (curProg().warmup ? '<div class="next-sub">Environ 4 min, puis ta séance est enregistrée.</div>' : '')+
+      (curProg().warmup ? '<div class="next-sub">Environ '+stretchMinutes()+' min, puis ta séance est enregistrée.</div>' : '')+
     '</div>';
   }
   const nex=EX[nx.exIndex], same=nx.exIndex===state.exIndex, prep=!same && hasPrep(nex);
@@ -1824,7 +1867,7 @@ function mostUsed(values, better){
   const n={}; values.forEach(v=>{ n[v]=(n[v]||0)+1; });
   return values.reduce((best,v)=> (best==null || n[v]>n[best] || (n[v]===n[best] && better(v,best))) ? v : best, null);
 }
-/* Rappel du jeudi (easyUntil) : jusqu'à cette date incluse, séries 2 à 3 répétitions avant l'échec.
+/* Rappel de la séance B (easyUntil) : jusqu'à cette date incluse, séries 2 à 3 répétitions avant l'échec.
    Ces séances sont marquées easy et ne servent ni à monter la charge ni à repérer une stagnation. */
 function todayIso(){ const d=new Date(), p=(x)=>String(x).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function isEasy(ex){ return !!(ex && ex.easyUntil && todayIso()<=ex.easyUntil); }
@@ -1989,7 +2032,7 @@ function renderWarmup(){
   screenEl.innerHTML =
     '<div class="scroll anim-in">'+
       '<h1 class="large-title">Échauffement</h1>'+
-      '<div class="subtitle">Environ 6 min avant ta 1re série.</div>'+
+      '<div class="subtitle">Environ '+WARMUP_MIN+' min avant ta 1re série.</div>'+
       '<div class="section">'+
         '<div class="section-head"><span>1. Rameur</span><span>4 min</span></div>'+
         '<div class="group">'+WARMUP.rower.map(r=>
@@ -2028,14 +2071,14 @@ function renderStretch(transition){
   screenEl.innerHTML =
     '<div class="scroll anim-in">'+
       '<h1 class="large-title">Étirements</h1>'+
-      '<div class="subtitle">Environ 4 min. Ta séance est enregistrée à la fin, ou si tu passes.</div>'+
+      '<div class="subtitle">Environ '+stretchMinutes()+' min. Ta séance est enregistrée à la fin, ou si tu passes.</div>'+
       '<div class="section"><div class="group"><div class="st-now">'+
         head+
         '<div class="st-name">'+stretchLabel(st)+'</div>'+
-        '<div class="rec-top">'+ringHTML("st", transition ? 5 : st.sec)+'</div>'+
+        '<div class="rec-top">'+ringHTML("st", transition ? STRETCH_GAP : st.sec)+'</div>'+
       '</div></div></div>'+
       '<div class="section">'+moveCard(st.move, { noTitle:true, open:true })+'</div>'+
-      '<div class="section"><div class="section-head">Les 6 étapes</div><div class="group">'+steps+'</div></div>'+
+      '<div class="section"><div class="section-head">Les '+STRETCHES.length+' étapes</div><div class="group">'+steps+'</div></div>'+
     '</div>'+
     '<div class="bottom-bar">'+
       (state.stretchRunning
@@ -2052,7 +2095,7 @@ function runStretchStep(){
     if(i+1>=STRETCHES.length){ stretchDone("done"); return; }
     state.stretchStep=i+1;
     renderStretch(true);
-    startCountdown(5, { numEl:q("#st-time"), ringEl:q("#st-fg"), onDone:runStretchStep });
+    startCountdown(STRETCH_GAP, { numEl:q("#st-time"), ringEl:q("#st-fg"), onDone:runStretchStep });
   }});
 }
 
@@ -2091,10 +2134,10 @@ function sessionText(s){
   if(s.warmup) extra.push("Échauffement : "+(s.warmup==="done"?"fait":"passé"));
   if(s.stretch) extra.push("Étirements : "+(s.stretch==="done"?"faits":"passés"));
   if(extra.length) lines.push(extra.join(" · "));
-  /* Exercices dans l'ordre de la séance ; une séance enregistrée avant le 30/11/2026 (corps entier)
-     garde son ancien ordre. Les clés numériques d'un objet sont triées, d'où cette liste. */
+  /* Exercices dans l'ordre de la séance ; une séance enregistrée avec une ancienne version de la
+     séance garde son ancien ordre (PAST_ORDERS). Les clés numériques d'un objet sont triées, d'où cette liste. */
   const P_EX=(P ? P.ex : EX).map(e=>e.id), keys=Object.keys(s.entries).map(Number);
-  const order=keys.every(id=>P_EX.indexOf(id)>=0) ? P_EX : (OLD_ORDER[s.prog] || P_EX);
+  const order=pastOrder(s) || P_EX;
   const ids=order.filter(id=>s.entries[id]);
   keys.forEach(id=>{ if(ids.indexOf(id)<0) ids.push(id); });
   let n=0;
@@ -2368,8 +2411,15 @@ document.addEventListener("click",(ev)=>{
 
 /* ============ DÉMARRAGE ============ */
 cleanHistory();
+if(pickTodayProgram()) state.levels=loadLevels();
 renderTopbar();
 goHome();
+/* Retour dans l'appli restée ouverte en arrière-plan : séance du jour si on est sur l'accueil. */
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="visible" && state.phase==="home" && pickTodayProgram()){
+    state.levels=loadLevels(); state.session=null; state.exIndex=0; state.setIndex=0; goHome();
+  }
+});
 </script>
 </body>
 </html>
