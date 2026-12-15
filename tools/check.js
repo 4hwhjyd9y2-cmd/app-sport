@@ -36,7 +36,8 @@ try {
     "return (function(){" + src + "; return { PROGRAMS, setProgram, start, renderEffort, goRecovery, state, EX: () => EX," +
     " rampSets, sessionText, resume, warmupDone, stretchDone, skipSet, leaveSession, getActive, getHistory," +
     " renderWarmup, renderStretch, stretchStart, stretchTransition, prepHtml, STRETCHES, MOVES," +
-    " suggestLoad, cleanHistory, markActivity, activeMs, goEnd, loadLevels, saveLevel, renderHome, goEffort, hasPrep, renderPrep, exAny: exById };})()"
+    " suggestLoad, cleanHistory, markActivity, activeMs, goEnd, loadLevels, saveLevel, renderHome, goEffort, hasPrep, renderPrep, exAny: exById,"+
+    " pickTodayProgram, curProg, estMinutes, stretchMinutes };})()"
   )(doc, ls, {}, {});
 } catch (e) { fail("exécution du script : " + e.message); process.exit(1); }
 
@@ -159,7 +160,9 @@ test("11 · page Préparation avant la 1re série, rien sur l'écran d'effort ni
     api.stretchDone("skipped");
   }
   api.setProgram("B"); api.start(true); api.warmupDone("done");
-  const page = screen.innerHTML, out = [/1\. Préparation/.test(page) && /2\. Séries de montée/.test(page)];
+  const page = screen.innerHTML, dipsPage = api.prepHtml(exById("B", 202));
+  const out = [/Séries de montée/.test(page) && /Poids du corps/.test(page) && !/Préparation/.test(page.replace(/<h1[^>]*>.*?<\/h1>/, ""))
+    && /1\. Préparation/.test(dipsPage) && /2\. Séries de montée/.test(dipsPage)];
   api.leaveSession(); out.push(api.getActive().phase); api.resume(); out.push(api.state.phase);
   api.goEffort(); api.skipSet(); api.skipSet(); api.goRecovery(); api.leaveSession();
   out.push(api.getActive().exIndex, api.getActive().phase);
@@ -168,12 +171,12 @@ test("11 · page Préparation avant la 1re série, rien sur l'écran d'effort ni
   const keys = api.PROGRAMS.map((p) => p.ex.map((e) => e.prep || [])).flat(2).concat(api.STRETCHES.map((x) => x.move), ["deadBug"]);
   const items = keys.every((k) => M[k] && M[k].name && M[k].dose &&
     ["place", "move", "feel", "avoid"].every((f) => M[k].tech[f]) && !JSON.stringify(M[k]).includes("—"));
-  return same([pages, out, noRest, items], [{ C: [104, 202, 103], A: [101, 116], B: [202, 104, 201, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
+  return same([pages, out, noRest, items], [{ C: [104, 202, 103], A: [101, 116], B: [201, 202, 104, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
 });
 test("12b · texte de transition des étirements", () => {
   const S = api.STRETCHES, msgs = [];
   for (let k = 1; k < S.length; k++) msgs.push(api.stretchTransition(S[k - 1], S[k]));
-  return same(msgs, ["Encore une fois", "Étirement suivant", "Change de côté", "Change de côté", "Change de côté"]);
+  return same([msgs, api.stretchMinutes()], [["Étirement suivant", "Change de côté"], 2]);
 });
 test("12 · rendu des écrans Échauffement et Étirements", () => {
   for (const id of ["C", "A", "B"]) {
@@ -185,7 +188,7 @@ test("12 · rendu des écrans Échauffement et Étirements", () => {
   return true;
 });
 
-// Semaine en 3 séances (lundi haut, mardi jambes et abdos, jeudi corps entier), à partir du 30/11/2026
+// Semaine en 3 séances (lundi haut, mercredi jambes et abdos, vendredi corps entier), à partir du 30/11/2026
 const reset = () => { for (const k of Object.keys(mem)) if (k.startsWith("TEMPO_S_")) delete mem[k]; };
 const day = (d) => "2026-12-" + String(d).padStart(2, "0") + "T17:00:00.000Z";
 const put = (prog, list) => ls.setItem("TEMPO_S_HIST_" + prog, JSON.stringify(list));
@@ -198,10 +201,10 @@ test("13 · programme de la semaine", () => {
   const plan = (id) => api.PROGRAMS.find((p) => p.id === id).ex.map((e) =>
     e.id + ":" + e.sets + "x" + (e.type === "hold" ? e.hold + "s" : e.lo + "-" + e.hi) + "/" + e.rest);
   return same([api.PROGRAMS.map((p) => p.id + " " + p.label), plan("C"), plan("A"), plan("B")], [
-    ["C Lundi", "A Mardi", "B Jeudi", "M Maison"],
-    ["104:4x4-6/120", "202:4x6-10/120", "103:3x8-10/90", "302:3x8-12/90", "301:3x12-15/60", "115:3x25s/90", "112:2x40s/60"],
+    ["C Lundi", "A Mercredi", "B Vendredi", "M Maison"],
+    ["104:4x4-6/120", "202:4x6-10/120", "302:3x8-12/90", "103:3x8-10/90", "301:3x12-15/60", "115:3x25s/90", "112:2x40s/60"],
     ["101:4x8-10/120", "116:3x8-10/120", "107:3x10-12/90", "208:4x15-20/45", "111:3x8-12/60", "205:3x25s/60"],
-    ["202:3x6-10/120", "104:3x4-6/120", "201:3x8-10/90", "113:3x10-12/90", "204:3x8-12/90", "209:3x8-10/90", "115:3x25s/90", "112:2x40s/60"],
+    ["201:3x8-10/90", "202:3x6-10/120", "104:3x4-6/120", "113:3x10-12/90", "209:3x8-10/90", "115:3x25s/90", "112:2x40s/60"],
   ]);
 });
 test("14 · un id désigne le même exercice dans toutes les séances", () => {
@@ -262,12 +265,13 @@ test("18 · stagnation en assistance, séances easy mises de côté", () => {
   out.push(sug("C", 104));                                     // la séance easy ne compte pas
   return same(out, [{ assist: 17.5, bumped: false, reset: true, delta: 2.5 }, { assist: 15, bumped: false }]);
 });
-test("19 · rappel du jeudi : séries marquées easy et message à l'écran", () => {
+test("19 · rappel du vendredi : séries marquées easy et message à l'écran", () => {
   reset();
   const dips = exById("B", 202), keep = dips.easyUntil, out = [];
   for (const until of ["2999-12-31", "2000-01-01"]) {
     dips.easyUntil = until;
-    fresh("B"); api.start(true); api.warmupDone("done"); api.goEffort();
+    fresh("B"); api.start(true); api.warmupDone("done");
+    api.state.exIndex = api.EX().findIndex((e) => e.id === 202); api.state.setIndex = 0; api.goEffort();
     out.push(api.state.session.entries[202].easy === true, screen.innerHTML.includes("2 à 3 répétitions avant l'échec"));
   }
   dips.easyUntil = keep;
@@ -290,7 +294,7 @@ test("21 · export d'une séance enregistrée avant la nouvelle semaine", () => 
     done(101, x(4, { reps: 9, kg: 100 })), done(104, x(4, { reps: 5, assist: 15, lvl: 0 }), { levelIndex: 0 }), done(103, x(3, { reps: 9, kg: 12 }))) };
   const now = { date: day(1), prog: "A", gym: "1", entries: Object.assign(done(205, x(3, { sec: 25, lvl: 0 })), done(101, x(4, { reps: 9, kg: 100 })), done(116, x(3, { reps: 9, kg: 12 }))) };
   const head = (s) => api.sessionText(s).split("\n").slice(1).map((l) => l.split(" (")[0].split(" : ")[0]);
-  return same([api.sessionText(old).split("\n")[0], head(old), head(now)], ["Séance du mardi · 24/11/2026 · Salle 1",
+  return same([api.sessionText(old).split("\n")[0], head(old), head(now)], ["Séance du mercredi · 24/11/2026 · Salle 1",
     ["1. Presse à cuisses", "2. Développé couché", "3. Tractions assistées"], ["1. Presse à cuisses", "2. Soulevé de terre roumain", "3. Hollow body"]]);
 });
 test("22 · séance en cours enregistrée par l'ancienne version", () => {
@@ -306,14 +310,16 @@ test("23 · aperçu « À suivre » sur l'écran de repos", () => {
   fresh("B"); api.start(true); api.warmupDone("done"); api.goEffort();
   const text = () => screen.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const out = [];
-  api.goRecovery(); out.push(/Série 2 sur 3 Dips assistés 6–10 réps assistance 25 kg \+15 s/.test(text()));
+  api.goRecovery(); out.push(/Série 2 sur 3 Fentes bulgares 8–10 réps par jambe 6 kg \+15 s/.test(text()));
   api.state.setIndex = 2; api.goRecovery();
-  out.push(/Exercice 2 sur 8 · préparation d'abord Tractions assistées/.test(text()), /Avant : tractions scapulaires\./.test(text()));
+  out.push(/Exercice 2 sur 7 · préparation d'abord Dips assistés/.test(text()), /Avant : Y-T-W au sol, poignets, dips scapulaires, séries de montée\./.test(text()));
+  api.state.exIndex = 1; api.state.setIndex = 0; api.goRecovery();
+  out.push(/Série 2 sur 3 Dips assistés 6–10 réps assistance 25 kg/.test(text()));
   const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1; api.goRecovery();
   out.push(/Fin de séance Étirements/.test(text()));
   fresh("A"); api.start(true); api.warmupDone("done"); api.goEffort(); api.state.setIndex = 3; api.goRecovery();
-  out.push(/Soulevé de terre roumain .* 8–10 réps 10 kg Avant : séries de montée\./.test(text()));
-  return same(out, [true, true, true, true, true]);
+  out.push(/Soulevé de terre roumain .* 8–10 réps 10 kg Avant : charnière de hanche au bâton, séries de montée\./.test(text()));
+  return same(out, [true, true, true, true, true, true]);
 });
 
 test("24 · trois séances à une répétition du haut : la charge monte au lieu de baisser", () => {
@@ -345,11 +351,37 @@ test("25 · durée sans les absences, séances vides non enregistrées et nettoy
   return same([dur, empty, h.length, "durationMs" in h[0]], [45, 0, 1, false]);
 });
 
+test("26 · séance du jour ouverte d'office (lundi, mercredi, vendredi)", () => {
+  reset(); api.setProgram("C");
+  const d = (n, h) => new Date(2026, 11, n, h || 18);           // 14/12/2026 = lundi
+  const out = [api.pickTodayProgram(d(16)), api.curProg().id];   // mercredi
+  out.push(api.pickTodayProgram(d(17)), api.curProg().id);       // jeudi : on garde
+  out.push(api.pickTodayProgram(d(18)), api.curProg().id);       // vendredi
+  ls.setItem("TEMPO_S_ACTIVE_B", JSON.stringify({ exIndex: 1, setIndex: 0, session: { date: d(21).toISOString(), startedAt: d(21).getTime(), prog: "B", entries: {} } }));
+  out.push(api.pickTodayProgram(d(21, 23)), api.curProg().id);   // lundi, séance B en cours commencée le jour même
+  out.push(api.pickTodayProgram(d(22)), api.curProg().id);       // mardi : on garde
+  out.push(api.pickTodayProgram(d(28)), api.curProg().id);       // lundi suivant, séance B de la veille : séance du jour
+  return same(out, [true, "A", false, "A", true, "B", false, "B", false, "B", true, "C"]);
+});
+test("27 · export des séances faites avant le 15/12/2026 dans leur ordre d'alors", () => {
+  reset(); fresh("B");
+  const fri = { date: day(12), prog: "B", gym: "1", entries: Object.assign(done(202, x(3, { reps: 8, assist: 25, lvl: 2 })),
+    done(201, x(3, { kg: 10, l: 10, r: 10, reps: 10 })), done(204, x(3, { reps: 10, lvl: 1 }))) };
+  const mon = { date: day(7), prog: "C", gym: "1", entries: Object.assign(done(103, x(3, { reps: 9, kg: 12 })), done(302, x(3, { reps: 10, kg: 30 }))) };
+  const head = (s) => api.sessionText(s).split("\n").slice(1).map((l) => l.split(" (")[0].split(" : ")[0]);
+  return same([head(fri), head(mon)], [["1. Dips assistés", "2. Fentes bulgares", "3. Tractions australiennes"], ["1. Développé couché", "2. Tirage poulie basse"]]);
+});
+test("28 · durée affichée avec échauffement et étirements", () => {
+  const P = (id) => api.PROGRAMS.find((p) => p.id === id);
+  const raw = (p) => p.ex.reduce((s, e) => s + e.sets * (e.rest + 35) + 180 + ((e.prep || e.ramp) ? 60 : 0), 0) / 60;
+  return same([api.estMinutes(P("A")) - Math.round(raw(P("A")) + 8), api.estMinutes(P("M")) - Math.round(raw(P("M")))], [0, 0]);
+});
+
 if (errors) { console.error("\n" + errors + " erreur(s)."); process.exit(1); }
 console.log("OK  " + tests + " tests (échauffement, étirements, semaine en 3 séances)");
 for (const p of api.PROGRAMS) {
   const sets = p.ex.reduce((s, e) => s + e.sets, 0);
-  const min = Math.round(p.ex.reduce((s, e) => s + e.sets * (e.rest + 35) + 180, 0) / 60);
+  const min = api.estMinutes(p);
   console.log("OK  " + p.label.padEnd(9) + " " + String(p.ex.length).padStart(2) + " exercices, " + sets + " séries, ~" + min + " min");
 }
 process.exit(0);
