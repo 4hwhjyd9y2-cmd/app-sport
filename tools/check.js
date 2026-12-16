@@ -171,7 +171,7 @@ test("11 · page Préparation avant la 1re série, rien sur l'écran d'effort ni
   const keys = api.PROGRAMS.map((p) => p.ex.map((e) => e.prep || [])).flat(2).concat(api.STRETCHES.map((x) => x.move), ["deadBug"]);
   const items = keys.every((k) => M[k] && M[k].name && M[k].dose &&
     ["place", "move", "feel", "avoid"].every((f) => M[k].tech[f]) && !JSON.stringify(M[k]).includes("—"));
-  return same([pages, out, noRest, items], [{ C: [104, 202, 103], A: [101, 116], B: [201, 202, 104, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
+  return same([pages, out, noRest, items], [{ C: [104, 103], A: [101, 116], B: [201, 202, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
 });
 test("12b · texte de transition des étirements", () => {
   const S = api.STRETCHES, msgs = [];
@@ -312,9 +312,9 @@ test("23 · aperçu « À suivre » sur l'écran de repos", () => {
   const out = [];
   api.goRecovery(); out.push(/Série 2 sur 3 Fentes bulgares 8–10 réps par jambe 6 kg \+15 s/.test(text()));
   api.state.setIndex = 2; api.goRecovery();
-  out.push(/Exercice 2 sur 7 · préparation d'abord Dips assistés/.test(text()), /Avant : Y-T-W au sol, poignets, dips scapulaires, séries de montée\./.test(text()));
+  out.push(/Exercice 2 sur 7 · préparation d'abord Dips assistés/.test(text()), /Avant : Y-T-W au sol, poignets, dips scapulaires, tractions scapulaires, séries de montée\./.test(text()));
   api.state.exIndex = 1; api.state.setIndex = 0; api.goRecovery();
-  out.push(/Série 2 sur 3 Dips assistés 6–10 réps assistance 25 kg/.test(text()));
+  out.push(/Superset · série 1 sur 3 Tractions assistées Dos · Bras 4–6 réps/.test(text()) && /rec-time">1:00/.test(screen.innerHTML));
   const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1; api.goRecovery();
   out.push(/Fin de séance Étirements/.test(text()));
   fresh("A"); api.start(true); api.warmupDone("done"); api.goEffort(); api.state.setIndex = 3; api.goRecovery();
@@ -375,6 +375,32 @@ test("28 · durée affichée avec échauffement et étirements", () => {
   const P = (id) => api.PROGRAMS.find((p) => p.id === id);
   const raw = (p) => p.ex.reduce((s, e) => s + e.sets * (e.rest + 35) + 180 + ((e.prep || e.ramp) ? 60 : 0), 0) / 60;
   return same([api.estMinutes(P("A")) - Math.round(raw(P("A")) + 8), api.estMinutes(P("M")) - Math.round(raw(P("M")))], [0, 0]);
+});
+
+test("29 · superset tractions et dips, lundi et vendredi", () => {
+  reset();
+  const seq = (id) => { fresh(id); api.start(true); api.warmupDone("done");
+    const out = [], ex = api.EX(), page = screen.innerHTML;
+    for (let i = 0; i < 8 && api.state.phase !== "stretch"; i++) {
+      if (api.state.phase === "prep") api.goEffort();
+      const e = ex[api.state.exIndex];
+      if (e.id !== 104 && e.id !== 202) { api.skipSet(); i--; continue; }
+      api.goRecovery();
+      out.push(e.id + "." + (api.state.setIndex + 1) + "/" + (/rec-time">1:00/.test(screen.innerHTML) ? 60 : /rec-time">2:00/.test(screen.innerHTML) ? 120 : "?"));
+      api.skipSet();
+    }
+    while (api.state.phase !== "stretch" && api.state.phase !== "end") { if (api.state.phase === "prep") api.goEffort(); api.skipSet(); }
+    api.stretchDone("skipped");
+    return out;
+  };
+  fresh("C"); api.start(true); api.warmupDone("done");
+  const prepC = screen.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const okPrep = /Tractions assistées et Dips assistés/.test(prepC) && /Tractions scapulaires/.test(prepC) && /Poignets/.test(prepC);
+  api.stretchDone("skipped");
+  const est = api.estMinutes(api.PROGRAMS.find((p) => p.id === "B"));
+  return same([seq("C"), seq("B"), okPrep, est], [
+    ["104.1/60", "202.1/60", "104.2/60", "202.2/60", "104.3/60", "202.3/60", "104.4/60", "202.4/120"],
+    ["202.1/60", "104.1/60", "202.2/60", "104.2/60", "202.3/60", "104.3/120"], true, 73]);
 });
 
 if (errors) { console.error("\n" + errors + " erreur(s)."); process.exit(1); }
