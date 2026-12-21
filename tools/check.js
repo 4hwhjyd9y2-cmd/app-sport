@@ -161,7 +161,7 @@ test("11 · page Préparation avant la 1re série, rien sur l'écran d'effort ni
   }
   api.setProgram("B"); api.start(true); api.warmupDone("done");
   const page = screen.innerHTML, dipsPage = api.prepHtml(exById("B", 202));
-  const out = [/Séries de montée/.test(page) && /Poids du corps/.test(page) && !/Préparation/.test(page.replace(/<h1[^>]*>.*?<\/h1>/, ""))
+  const out = [/Séries de montée/.test(page) && /× 8 par jambe/.test(page) && !/Préparation/.test(page.replace(/<h1[^>]*>.*?<\/h1>/, ""))
     && /1\. Préparation/.test(dipsPage) && /2\. Séries de montée/.test(dipsPage)];
   api.leaveSession(); out.push(api.getActive().phase); api.resume(); out.push(api.state.phase);
   api.goEffort(); api.skipSet(); api.skipSet(); api.goRecovery(); api.leaveSession();
@@ -171,7 +171,7 @@ test("11 · page Préparation avant la 1re série, rien sur l'écran d'effort ni
   const keys = api.PROGRAMS.map((p) => p.ex.map((e) => e.prep || [])).flat(2).concat(api.STRETCHES.map((x) => x.move), ["deadBug"]);
   const items = keys.every((k) => M[k] && M[k].name && M[k].dose &&
     ["place", "move", "feel", "avoid"].every((f) => M[k].tech[f]) && !JSON.stringify(M[k]).includes("—"));
-  return same([pages, out, noRest, items], [{ C: [104, 202, 103], A: [101, 116], B: [201, 202, 104, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
+  return same([pages, out, noRest, items], [{ C: [104, 103], A: [117, 101, 116], B: [210, 202, 113, 209] }, [true, "prep", "prep", 1, "prep"], true, true]);
 });
 test("12b · texte de transition des étirements", () => {
   const S = api.STRETCHES, msgs = [];
@@ -203,8 +203,8 @@ test("13 · programme de la semaine", () => {
   return same([api.PROGRAMS.map((p) => p.id + " " + p.label), plan("C"), plan("A"), plan("B")], [
     ["C Lundi", "A Mercredi", "B Vendredi", "M Maison"],
     ["104:4x4-6/120", "202:4x6-10/120", "302:3x8-12/90", "103:3x8-10/90", "301:3x12-15/60", "115:3x25s/90", "112:2x40s/60"],
-    ["101:4x8-10/120", "116:3x8-10/120", "107:3x10-12/90", "208:4x15-20/45", "111:3x8-12/60", "205:3x25s/60"],
-    ["201:3x8-10/90", "202:3x6-10/120", "104:3x4-6/120", "113:3x10-12/90", "209:3x8-10/90", "115:3x25s/90", "112:2x40s/60"],
+    ["117:3x3-5/60", "101:4x8-10/120", "116:3x8-10/120", "107:3x10-12/90", "208:4x15-20/45", "111:3x8-12/60", "205:3x25s/60"],
+    ["210:3x8-10/90", "202:3x6-10/120", "104:3x4-6/120", "113:3x10-12/90", "209:3x8-10/90", "115:3x25s/90", "112:2x40s/60"],
   ]);
 });
 test("14 · un id désigne le même exercice dans toutes les séances", () => {
@@ -282,6 +282,7 @@ test("20 · messages de stagnation à l'écran", () => {
   reset();
   put("A", [1, 8, 15].map((d) => ({ date: day(d), prog: "A", gym: "1", entries: done(101, x(4, { reps: 9, kg: 100 })) })));
   fresh("A"); api.start(true); api.warmupDone("done");
+  api.state.exIndex = 1; api.state.setIndex = 0; api.renderPrep();
   const prep = screen.innerHTML.includes("toutes tes séries à 90 kg");
   api.goEffort();
   const effort = screen.innerHTML.includes("−10 kg");
@@ -301,7 +302,7 @@ test("22 · séance en cours enregistrée par l'ancienne version", () => {
   reset();
   ls.setItem("TEMPO_S_ACTIVE_A", JSON.stringify({ exIndex: 6, setIndex: 3, session: { date: day(1), prog: "A", gym: "1", entries: {} } }));
   fresh("A"); api.renderHome(); api.resume();
-  return same([api.state.exIndex, api.state.setIndex], [5, 2]);
+  return same([api.state.exIndex, api.state.setIndex], [6, 2]);
 });
 
 test("23 · aperçu « À suivre » sur l'écran de repos", () => {
@@ -310,14 +311,14 @@ test("23 · aperçu « À suivre » sur l'écran de repos", () => {
   fresh("B"); api.start(true); api.warmupDone("done"); api.goEffort();
   const text = () => screen.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const out = [];
-  api.goRecovery(); out.push(/Série 2 sur 3 Fentes bulgares 8–10 réps par jambe 6 kg \+15 s/.test(text()));
+  api.goRecovery(); out.push(/Série 2 sur 3 Presse à une jambe 8–10 réps par jambe 40 kg \+15 s/.test(text()));
   api.state.setIndex = 2; api.goRecovery();
-  out.push(/Exercice 2 sur 7 · préparation d'abord Dips assistés/.test(text()), /Avant : Y-T-W au sol, poignets, dips scapulaires, séries de montée\./.test(text()));
+  out.push(/Exercice 2 sur 7 · préparation d'abord Dips assistés/.test(text()), /Avant : Y-T-W au sol, poignets, dips scapulaires, tractions scapulaires, séries de montée\./.test(text()));
   api.state.exIndex = 1; api.state.setIndex = 0; api.goRecovery();
-  out.push(/Série 2 sur 3 Dips assistés 6–10 réps assistance 25 kg/.test(text()));
+  out.push(/Superset · série 1 sur 3 Tractions assistées Dos · Bras 4–6 réps/.test(text()) && /rec-time">1:00/.test(screen.innerHTML));
   const ex = api.EX(); api.state.exIndex = ex.length - 1; api.state.setIndex = ex[ex.length - 1].sets - 1; api.goRecovery();
   out.push(/Fin de séance Étirements/.test(text()));
-  fresh("A"); api.start(true); api.warmupDone("done"); api.goEffort(); api.state.setIndex = 3; api.goRecovery();
+  fresh("A"); api.start(true); api.warmupDone("done"); api.state.exIndex = 1; api.goEffort(); api.state.setIndex = 3; api.goRecovery();
   out.push(/Soulevé de terre roumain .* 8–10 réps 10 kg Avant : charnière de hanche au bâton, séries de montée\./.test(text()));
   return same(out, [true, true, true, true, true, true]);
 });
@@ -326,11 +327,12 @@ test("24 · trois séances à une répétition du haut : la charge monte au lieu
   reset();
   const s = (d, r) => ({ date: day(d), prog: "B", gym: "1", entries: done(201, r.map((n) => ({ kg: 10, reps: n }))) });
   put("B", [s(1, [10, 10, 9]), s(8, [10, 10, 9]), s(15, [10, 10, 9])]);
-  fresh("B"); const a = sug("B", 201);
+  const f = () => api.suggestLoad(api.exAny(201));
+  fresh("B"); const a = f();
   put("B", [s(1, [10, 9, 8]), s(8, [10, 9, 8]), s(15, [10, 9, 8])]);
-  fresh("B"); const b = sug("B", 201);
+  fresh("B"); const b = f();
   put("B", [s(1, [10, 10, 9])]);
-  fresh("B"); const c = sug("B", 201);
+  fresh("B"); const c = f();
   return same([a.kg, a.nearTop, b.kg, b.reset, c.kg], [12, true, 8, true, 10]);
 });
 test("25 · durée sans les absences, séances vides non enregistrées et nettoyées", () => {
@@ -375,6 +377,43 @@ test("28 · durée affichée avec échauffement et étirements", () => {
   const P = (id) => api.PROGRAMS.find((p) => p.id === id);
   const raw = (p) => p.ex.reduce((s, e) => s + e.sets * (e.rest + 35) + 180 + ((e.prep || e.ramp) ? 60 : 0), 0) / 60;
   return same([api.estMinutes(P("A")) - Math.round(raw(P("A")) + 8), api.estMinutes(P("M")) - Math.round(raw(P("M")))], [0, 0]);
+});
+
+test("29 · superset tractions et dips, lundi et vendredi", () => {
+  reset();
+  const seq = (id) => { fresh(id); api.start(true); api.warmupDone("done");
+    const out = [], ex = api.EX(), page = screen.innerHTML;
+    for (let i = 0; i < 8 && api.state.phase !== "stretch"; i++) {
+      if (api.state.phase === "prep") api.goEffort();
+      const e = ex[api.state.exIndex];
+      if (e.id !== 104 && e.id !== 202) { api.skipSet(); i--; continue; }
+      api.goRecovery();
+      out.push(e.id + "." + (api.state.setIndex + 1) + "/" + (/rec-time">1:00/.test(screen.innerHTML) ? 60 : /rec-time">2:00/.test(screen.innerHTML) ? 120 : "?"));
+      api.skipSet();
+    }
+    while (api.state.phase !== "stretch" && api.state.phase !== "end") { if (api.state.phase === "prep") api.goEffort(); api.skipSet(); }
+    api.stretchDone("skipped");
+    return out;
+  };
+  fresh("C"); api.start(true); api.warmupDone("done");
+  const prepC = screen.innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const okPrep = /Tractions assistées et Dips assistés/.test(prepC) && /Tractions scapulaires/.test(prepC) && /Poignets/.test(prepC);
+  api.stretchDone("skipped");
+  const est = api.estMinutes(api.PROGRAMS.find((p) => p.id === "B"));
+  return same([seq("C"), seq("B"), okPrep, est], [
+    ["104.1/60", "202.1/60", "104.2/60", "202.2/60", "104.3/60", "202.3/60", "104.4/60", "202.4/120"],
+    ["202.1/60", "104.1/60", "202.2/60", "104.2/60", "202.3/60", "104.3/120"], true, 73]);
+});
+
+test("30 · dragon squat et presse à une jambe : anciennes séances exportées dans leur ordre", () => {
+  reset(); fresh("A");
+  const fri = { date: day(18), prog: "B", gym: "1", entries: Object.assign(done(202, x(3, { reps: 8, assist: 25, lvl: 2 })),
+    done(201, x(3, { kg: 12, l: 10, r: 10, reps: 10 })), done(113, x(3, { reps: 10, kg: 30 }))) };
+  const wed = { date: day(16), prog: "A", gym: "1", entries: Object.assign(done(205, x(3, { sec: 25, lvl: 0 })), done(101, x(4, { reps: 9, kg: 100 }))) };
+  const now = { date: day(23), prog: "A", gym: "1", entries: Object.assign(done(101, x(4, { reps: 9, kg: 100 })), done(117, x(3, { l: 5, r: 4, lvl: 0 }))) };
+  const head = (s) => api.sessionText(s).split("\n").slice(1).map((l) => l.split(" (")[0].split(" : ")[0]);
+  return same([head(fri), head(wed), head(now)], [["1. Fentes bulgares", "2. Dips assistés", "3. Leg curl assis"],
+    ["1. Presse à cuisses", "2. Hollow body"], ["1. Dragon squat", "2. Presse à cuisses"]]);
 });
 
 if (errors) { console.error("\n" + errors + " erreur(s)."); process.exit(1); }
