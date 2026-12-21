@@ -401,6 +401,17 @@ const MOVES = {
       feel:"L'arrière des cuisses qui s'étire en descendant, puis les fesses en remontant.",
       avoid:"Le bâton qui quitte la tête ou le bas du dos (dos qui s'arrondit ou se creuse); plier les genoux comme pour un squat; descendre plus bas que ce que ton dos plat permet",
       note:"C'est exactement le geste du soulevé de terre roumain, sans charge : les 3 points de contact du bâton te disent si ton dos reste plat." } },
+  kneeToWall:{ name:"Genou au mur", dose:"10 par côté",
+    tech:{ place:"Face à un mur, un pied à environ 5 cm du mur, talon au sol. L'autre pied un pas derrière, mains contre le mur.",
+      move:"Avance le genou de devant jusqu'à toucher le mur, sans décoller le talon, puis reviens. Quand c'est facile, recule le pied d'un ou deux centimètres.",
+      feel:"L'arrière du bas de la jambe et l'avant de la cheville.",
+      avoid:"Talon qui décolle; genou qui part vers l'intérieur; aller chercher le mur par à-coups",
+      note:"Ton repère pour le dragon squat : environ 10 cm entre les orteils et le mur, talon au sol. Tu peux aussi le faire chez toi, chaque jour." } },
+  cossack:{ name:"Squat cosaque", dose:"6 par côté",
+    tech:{ place:"Debout, pieds très écartés, pointes de pieds légèrement ouvertes. Tiens-toi à un appui au début si besoin.",
+      move:"Descends sur une jambe en pliant le genou, l'autre jambe reste tendue sur le côté, pointe du pied vers le plafond. Remonte au milieu, puis descends de l'autre côté, lentement.",
+      feel:"L'intérieur de la cuisse tendue qui s'étire, la cuisse et le fessier de la jambe pliée.",
+      avoid:"Talon de la jambe pliée qui décolle; dos qui s'arrondit; descendre plus bas que ce que tu contrôles" } },
   hamstrings:{ name:"Ischios", dose:"60 s",
     tech:{ place:"Assis au sol, jambes tendues et serrées devant toi, pointes de pieds vers le plafond.",
       move:"Penche-toi en avant à partir des hanches, dos droit, comme pour poser le ventre sur les cuisses. Mains posées sur les jambes. Arrête-toi à une tension douce et tiens, en respirant.",
@@ -880,6 +891,33 @@ const EX_C = [
 
 /* ============ MERCREDI · JAMBES ET ABDOS (programme A) ============ */
 const EX_A = [
+  /* Dragon squat (depuis le 21/12/2026) : technique, en 1er quand les jambes sont fraîches. */
+  { id:117, name:"Dragon squat", short:"Dragon squat", muscle:"Cuisses · Chevilles · Hanches",
+    prep:["kneeToWall", "cossack"],
+    type:"reps", sets:3, target:"3–5 réps", lo:3, hi:5, perSide:true, sideWord:"jambe", rest:60,
+    levels:["Assisté à deux mains","Assisté à une main","Descente sans appui, remontée aidée","Dragon squat complet"], lvl0:0,
+    techByLevel:[
+      { place:"Debout face à un poteau, une barre fixe ou le montant d'une machine, les deux mains dessus à hauteur de poitrine. Tout le poids sur une jambe, talon bien au sol.",
+        move:"Descends en 3 s en avançant le genou loin devant les orteils, talon collé au sol. La jambe libre passe derrière la jambe d'appui et croise vers l'autre côté, genou plié, pied près du sol. Descends seulement aussi bas que tu contrôles, puis remonte en t'aidant des bras autant qu'il faut.",
+        feel:"L'avant de la cuisse de la jambe d'appui, la cheville qui s'étire, et la hanche de la jambe qui croise derrière.",
+        avoid:"Talon qui décolle (descends moins bas); genou qui rentre vers l'intérieur; te laisser tomber en bas; douleur au genou (remonte d'un cran en profondeur)",
+        note:"Tu passes au niveau suivant quand tu fais 3 × 5 par jambe, talon au sol, en descendant un peu plus bas à chaque séance. Les répétitions sont par jambe." },
+      { place:"Même installation, une seule main sur l'appui, l'autre bras tendu devant toi pour l'équilibre.",
+        move:"Descends en 3 s, genou loin devant les orteils, talon au sol, jambe libre qui croise derrière. Remonte en t'aidant le moins possible de la main.",
+        feel:"L'avant de la cuisse de la jambe d'appui, et la cheville qui travaille plus pour l'équilibre.",
+        avoid:"Tirer fort sur l'appui pour remonter; talon qui décolle; genou qui rentre vers l'intérieur",
+        note:"Tu passes au niveau suivant quand tu fais 3 × 5 par jambe en ne posant presque plus la main." },
+      { place:"Debout, l'appui à portée de main mais sans le tenir, bras tendus devant toi.",
+        move:"Descends en 3 s sans appui jusqu'en bas, talon au sol, jambe libre qui croise derrière. Reprends l'appui pour remonter.",
+        feel:"L'avant de la cuisse, intensément en bas, et toute la cheville pour l'équilibre.",
+        avoid:"Accélérer en fin de descente; talon qui décolle; genou qui rentre vers l'intérieur",
+        note:"Tu passes au niveau suivant quand tu remontes 3 × 5 par jambe en ne tirant presque plus sur l'appui." },
+      { place:"Debout sur une jambe, sans appui, bras tendus devant toi.",
+        move:"Descends en 3 s, genou loin devant les orteils, talon au sol, jambe libre qui croise derrière, puis remonte sans aide.",
+        feel:"L'avant de la cuisse et le fessier de la jambe d'appui, la cheville pour l'équilibre.",
+        avoid:"Talon qui décolle; genou qui rentre vers l'intérieur; poser la jambe libre pour remonter" }
+    ] },
+
   { id:101, name:"Presse à cuisses", short:"Presse à cuisses", muscle:"Cuisses · Fessiers",
     gymDep:true, ramp:[{ pct:50, reps:8 }, { pct:75, reps:4 }],
     type:"machine", sets:4, target:"8–10 réps", lo:8, hi:10, rest:120, startKg:40, kgStep:5,
@@ -992,17 +1030,29 @@ const EX_A = [
     ] },
 ];
 
-/* ============ VENDREDI · CORPS ENTIER (programme B) ============ */
-/* Fentes en premier (depuis le 15/12/2026) : la prise est encore fraîche, avant les tractions. */
-const EX_B = [
-  { id:201, name:"Fentes bulgares aux haltères", short:"Fentes bulgares", muscle:"Cuisses · Fessiers",
+/* Fentes bulgares : vendredi jusqu'au 20/12/2026, remplacées par la presse à une jambe (id 210).
+   Gardées pour l'export et l'historique des anciennes séances. */
+const FENTES = { id:201, name:"Fentes bulgares aux haltères", short:"Fentes bulgares", muscle:"Cuisses · Fessiers",
     ramp:[{ bodyweight:true, reps:6 }],
     type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, perSide:true, sideWord:"jambe", rest:90, startKg:6, kgStep:2,
     tech:{ place:"Dos à un banc, dessus du pied arrière posé dessus, pied avant un bon pas devant, à plat. Un haltère dans chaque main, bras le long du corps, buste droit.",
       move:"Plie le genou avant pour descendre jusqu'à ce que la cuisse avant soit à l'horizontale, puis pousse dans le talon avant pour remonter. Tout le travail se fait sur la jambe avant.",
       feel:"Avant de la cuisse et fessier de la jambe avant.",
       avoid:"Genou avant qui rentre vers l'intérieur; buste trop penché en avant; prendre appui sur le pied arrière; haltères trop lourds qui déséquilibrent",
-      note:"C'est ta fente de la maison, en version chargée. Le poids saisi est celui d'UN haltère, et les répétitions sont par jambe." } },
+      note:"C'est ta fente de la maison, en version chargée. Le poids saisi est celui d'UN haltère, et les répétitions sont par jambe." } };
+
+/* ============ VENDREDI · CORPS ENTIER (programme B) ============ */
+/* Jambes en premier (depuis le 15/12/2026), avant le superset tractions et dips. */
+const EX_B = [
+  /* Remplace les fentes bulgares depuis le 21/12/2026 : la prise lâchait avant les jambes. */
+  { id:210, name:"Presse à cuisses à une jambe", short:"Presse à une jambe", muscle:"Cuisses · Fessiers",
+    gymDep:true, ramp:[{ pct:50, reps:8 }],
+    type:"machine", sets:3, target:"8–10 réps", lo:8, hi:10, perSide:true, sideWord:"jambe", rest:90, startKg:40, kgStep:5,
+    tech:{ place:"Assis dans la presse, dos et bassin bien calés contre le dossier. Un seul pied au milieu de la plateforme, dans l'axe de la hanche. L'autre pied posé au sol ou sur le cadre de la machine, hors de la plateforme.",
+      move:"Descends en pliant le genou jusqu'à environ 90°, sans que le bassin décolle du dossier, puis pousse dans tout le pied pour remonter, sans verrouiller le genou. Fais toutes les répétitions d'une jambe, puis celles de l'autre.",
+      feel:"L'avant de la cuisse et le fessier de la jambe qui pousse.",
+      avoid:"Genou qui rentre vers l'intérieur; bassin qui décolle ou qui tourne; descendre si bas que le bas du dos s'arrondit; t'aider de l'autre jambe",
+      note:"Même travail des cuisses que les fentes bulgares, sans la prise ni l'équilibre. Commence vers 40 % de la charge que tu mets à deux jambes. Garde la même machine : les charges ne se comparent pas d'une machine à l'autre. Les répétitions sont par jambe." } },
 
   like(DIPS, { sets:3, easyUntil:EASY_UNTIL, superset:60 }),
   like(TRACTIONS, { sets:3, easyUntil:EASY_UNTIL }),
@@ -1042,13 +1092,15 @@ const PROGRAMS = [
    Clés de getDay() : 0 dimanche, 1 lundi… */
 const DAY_PROG = { 1:"C", 3:"A", 5:"B" };
 /* Exercices retirés des séances, gardés pour l'export et l'historique des anciennes séances. */
-const RETIRED = [ ROWING ];   // tractions australiennes aux anneaux : vendredi jusqu'au 14/12/2026
+const RETIRED = [ ROWING, FENTES ];   // anneaux : vendredi jusqu'au 14/12/2026 ; fentes bulgares : jusqu'au 20/12/2026
 /* Ordre des exercices des anciennes versions de chaque séance, pour l'export : une séance
    enregistrée avant la date « before » garde l'ordre qu'elle avait. Du plus ancien au plus récent. */
 const PAST_ORDERS = {
-  A:[ { before:"2026-11-30", ids:[101,107,103,104,115,111,112] } ],
+  A:[ { before:"2026-11-30", ids:[101,107,103,104,115,111,112] },
+      { before:"2026-12-22", ids:[101,116,107,208,111,205] } ],
   B:[ { before:"2026-11-30", ids:[201,113,202,204,209,205,208] },
-      { before:"2026-12-15", ids:[202,104,201,113,204,209,115,112] } ],
+      { before:"2026-12-15", ids:[202,104,201,113,204,209,115,112] },
+      { before:"2026-12-22", ids:[201,202,104,113,209,115,112] } ],
   C:[ { before:"2026-12-01", ids:[104,202,103,204,301,115,112] },
       { before:"2026-12-15", ids:[104,202,103,302,301,115,112] } ],
 };
